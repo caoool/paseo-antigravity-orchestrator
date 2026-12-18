@@ -1,0 +1,8 @@
+{
+  "id": "antigravity-orchestrator",
+  "name": "Antigravity Orchestrator",
+  "description": "Choose a planner and an executor with separate thinking levels in Antigravity sessions.",
+  "requirements": {
+    "paseo": ">=0.21.5"
+  }
+}

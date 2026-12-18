@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// A deterministic protocol fixture. No login or network access.
+import { createInterface } from "node:readline";
+const args = process.argv.slice(2);
+const send = (data) => console.log(JSON.stringify(data));
+const uuid = "9d178cd8-69ef-4db1-b983-b043633ef863";
+if (args[0] === "models") {
+  if (process.env.EMPTY) process.exit(1);
+  console.log("gemini-4-carbon-high\tGemini Carbon (High)");
+  console.log("gemini-4-neon-xhigh\tGemini Neon (XHigh)");
+  console.log("gemini-helium-low\tGemini Helium (Low)");
+  console.log("claude-opus-5-5-high\tClaude Opus 5.5 (High)");
+  process.exit(0);
+}
+
+const input = createInterface({ input: process.stdin });
+if (args[0] === "acp") {
+  const model = {
+    id: "model",
+    category: "model",
+    currentValue: "gemini-pro-orchestrator",
+    options: [
+      { value: "gemini-pro-orchestrator", name: "Orchestrator (Carbon)" },
+      { value: "normal", name: "Normal" },
+    ],
+  };
+  const mode = { id: "mode", currentValue: "default" };
+  for await (const line of input) {
+    const { id, params, method } = JSON.parse(line);
+    if (method === "session/set_config_option") {
+      const option = [mode, model].find((o) => o.id === params.configId);
+      if (!option) throw Error("unexpected custom option forwarded");
+      option.currentValue = params.value;
+    }
+    if (method === "session/load") {
+      send({
+        jsonrpc: "2.0",
+        method: "session/update",
+        params: {
+          sessionId: uuid,
+          update: {
+            sessionUpdate: "user_message_chunk",
+            content: { type: "text", text: "history" },
+          },
+        },
+      });
+    }
+    const result =
+      method === "initialize"
+        ? { protocolVersion: 1 }
+        : method === "session/prompt"
+          ? { stopReason: "end_turn", path: "stock" }
+          : { sessionId: uuid, configOptions: [model, mode] };
+    send({ jsonrpc: "2.0", id, result });
+  }
+} else {
+  for await (const line of input) {
+    const text = JSON.parse(line).message.content;
+    const value = (key) => args[args.indexOf(key) + 1];
+    const session = value("--conversation");
+    if (session !== uuid || args.includes("--dangerously-skip-permissions")) process.exit(2);
+    if (text === "fail") {
+      console.error("private diagnostic");
+      process.exit(3);
+    }
+    if (text === "cancel") {
+      setInterval(() => {}, 10000);
+      continue;
+    }
+    send({ event: "init", conversation_id: text === "wrong" ? "other" : session });
+    for (const state of ["ACTIVE", "DONE"])
+      send({
+        event: "step_update",
+        step_update: { step_index: 1, step_type: "tool", tool_name: "read_file", state },
+      });
+    const response = JSON.stringify({
+      config: JSON.parse(value("--settings")),
+      mode: value("--mode"),
+      cliModel: value("--model"),
+      inArgv: args.includes(text),
+      text,
+    });
+    send({ event: "result", result: { status: "SUCCESS", response, conversation_id: session } });
+  }
+}

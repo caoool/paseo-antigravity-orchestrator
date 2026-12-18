@@ -1,0 +1,36 @@
+{
+  "name": "paseo-antigravity-orchestrator",
+  "version": "0.1.0",
+  "description": "Select separate planner and executor models for Antigravity Orchestrator in Paseo.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/caoool/paseo-antigravity-orchestrator.git"
+  },
+  "type": "module",
+  "files": [
+    "paseo-plugin.json",
+    "index.server.ts",
+    "index.client.tsx",
+    "shared",
+    "server",
+    "OVERVIEW.md",
+    "OVERVIEW.zh-CN.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/bridge.test.mjs"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.21.5",
+    "@types/react": "19.1.16",
+    "zod": "4.6.7",
+    "@types/node": "22.19.0",
+    "typescript": "5.9.3"
+  }
+}
